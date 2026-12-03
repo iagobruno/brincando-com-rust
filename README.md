@@ -1,34 +1,107 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Brincando com Laravel for Rust
 
-## About Laravel
+Este é um pequeno projeto de estudo para experimentar o [Laravel for Rust](https://laravel.com/rust). A aplicação expõe uma API REST simples para criar e administrar postagens e comentários. Ela não usa autenticação e serve apenas para testes.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Rotas disponíveis
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+Todas as rotas da API usam o prefixo `/api`. Para criar ou editar recursos, envie `Content-Type: application/json` e um corpo JSON.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/api/posts` | Lista postagens da mais recente para a mais antiga, cada uma com seus comentários da mais antiga para a mais recente. |
+| `POST` | `/api/posts` | Cria uma postagem. |
+| `GET` | `/api/posts/{post}` | Mostra uma postagem e seus comentários. |
+| `PUT` | `/api/posts/{post}` | Edita uma postagem. |
+| `DELETE` | `/api/posts/{post}` | Remove uma postagem e seus comentários. |
+| `POST` | `/api/posts/{post}/comments` | Adiciona um comentário à postagem. |
+| `PUT` | `/api/posts/{post}/comments/{comment}` | Edita um comentário da postagem. |
+| `DELETE` | `/api/posts/{post}/comments/{comment}` | Remove um comentário da postagem. |
 
-## Learning Laravel
+Postagens recebem `title` e `body`; comentários recebem `body`. Por exemplo:
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+```json
+{
+  "title": "Minha postagem",
+  "body": "Conteúdo da postagem"
+}
+```
 
-## Code of Conduct
+## Instalação e execução local
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Você precisa de Rust, Node.js e npm. O projeto usa SQLite, habilitado no `Cargo.toml`, e cria o arquivo do banco quando a aplicação se conecta.
 
-## Security Vulnerabilities
+1. Clone o repositório e entre na pasta do projeto:
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+   ```sh
+   git clone <url-do-repositorio> brincando-com-rust
+   cd brincando-com-rust
+   ```
 
-## License
+2. Prepare o ambiente e instale as dependências do frontend:
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+   ```sh
+   cp .env.example .env
+   ```
+
+   No `.env`, configure o banco para SQLite:
+
+   ```ini
+   DB_CONNECTION=sqlite
+   DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+   ```
+
+   Gere a chave local da aplicação e instale as dependências JavaScript:
+
+   ```sh
+   cargo run -- key:generate
+   npm install
+   ```
+
+3. Rode as migrations:
+
+   ```sh
+   cargo run -- migrate
+   ```
+
+4. Inicie a aplicação:
+
+   ```sh
+   cargo run
+   ```
+
+   O servidor fica disponível em `http://127.0.0.1:8000`. Para desenvolver com recarga automática do servidor e do frontend, use `npm run dev`.
+
+## Build e deploy em produção
+
+Gere os assets do frontend e compile o binário otimizado:
+
+```sh
+npm run build
+cargo build --release
+```
+
+O executável ficará em `target/release/brincando-com-rust`. No servidor, disponibilize o binário junto às pastas `public/`, `resources/views/` e `storage/`. Configure as variáveis de ambiente de produção, por exemplo:
+
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=base64:<chave-gerada-para-producao>
+APP_URL=https://seu-dominio.example
+DB_CONNECTION=sqlite
+DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+SERVER_HOST=0.0.0.0
+SERVER_PORT=8000
+```
+
+Gere uma chave própria de produção com `target/release/brincando-com-rust key:generate --show` e configure o valor resultante em `APP_KEY`. Não reutilize a chave local nem publique o arquivo `.env`.
+
+Execute as migrations e inicie o servidor a partir da pasta da aplicação:
+
+```sh
+target/release/brincando-com-rust migrate --force
+target/release/brincando-com-rust
+```
+
+Mantenha o processo rodando com um gerenciador de serviços, como systemd ou o gerenciador da plataforma de hospedagem.
+
+> O primeiro build demora bastante mas , depois disso, builds incrementais são rápidos pois o Rust recompila apenas o que mudou.
